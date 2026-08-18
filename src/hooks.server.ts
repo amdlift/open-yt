@@ -1,13 +1,23 @@
 import type { Handle } from '@sveltejs/kit';
-import { redirect } from '@sveltejs/kit';
+import { redirect, text } from '@sveltejs/kit';
 import { boot } from '$lib/server/boot';
 import { hasAnyUser, resolveSession, SESSION_COOKIE } from '$lib/server/auth';
+import { isCrossSiteRequest, requestHost, UNSAFE_METHODS } from '$lib/server/csrf';
 
 boot();
 
 const PUBLIC_ROUTES = ['/login', '/setup', '/api/health'];
 
 export const handle: Handle = async ({ event, resolve }) => {
+	// Replaces SvelteKit's built-in origin check, which is disabled in svelte.config.js
+	// because it depends on an origin adapter-node can only guess. See lib/server/csrf.ts.
+	if (UNSAFE_METHODS.has(event.request.method)) {
+		const origin = event.request.headers.get('origin');
+		if (isCrossSiteRequest(origin, requestHost(event.request.headers))) {
+			return text(`Cross-site ${event.request.method} requests are forbidden`, { status: 403 });
+		}
+	}
+
 	event.locals.user = resolveSession(event.cookies.get(SESSION_COOKIE));
 	event.locals.theme = event.cookies.get('openyt_theme') === 'light' ? 'light' : 'dark';
 

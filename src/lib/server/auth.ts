@@ -4,6 +4,7 @@ import { error, redirect, type Cookies } from '@sveltejs/kit';
 import { eq, lt } from 'drizzle-orm';
 import { db } from './db';
 import { sessions, users } from './db/schema';
+import { isForwardedHttps } from './csrf';
 
 const scrypt = promisify(scryptCb) as (
 	password: string,
@@ -43,7 +44,11 @@ export async function verifyPassword(password: string, stored: string) {
 	return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export function createSession(userId: number, cookies: Cookies) {
+/**
+ * `secure` is derived from the request rather than hardcoded: a plain-http LAN instance must
+ * still be able to set the cookie, while an instance behind an HTTPS proxy should mark it.
+ */
+export function createSession(userId: number, cookies: Cookies, request?: Request) {
 	const token = randomBytes(32).toString('base64url');
 	const expiresAt = Math.floor(Date.now() / 1000) + SESSION_TTL_S;
 	db.insert(sessions).values({ token, userId, expiresAt }).run();
@@ -51,7 +56,7 @@ export function createSession(userId: number, cookies: Cookies) {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
-		secure: false,
+		secure: request ? isForwardedHttps(request.headers) : false,
 		maxAge: SESSION_TTL_S
 	});
 	return token;

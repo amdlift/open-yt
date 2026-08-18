@@ -42,7 +42,7 @@ export const actions: Actions = {
 			.returning({ id: users.id })
 			.get();
 
-		createSession(created.id, cookies);
+		createSession(created.id, cookies, request);
 		throw redirect(303, '/admin/sources');
 	}
 };

@@ -1,0 +1,22 @@
+# Builds the image from this checkout instead of pulling the published one.
+#
+#   docker compose -f compose.dev.yaml up --build
+#
+# Tagged open-yt:dev so a local build never shadows ghcr.io/amdlift/open-yt for
+# anyone using the plain compose.yaml on the same machine.
+services:
+  open-yt:
+    build:
+      context: .
+      args:
+        YTDLP_VERSION: ${YTDLP_VERSION:-latest}
+    image: open-yt:dev
+    container_name: open-yt-dev
+    restart: unless-stopped
+    ports:
+      - '${PORT:-3000}:3000'
+    environment:
+      TZ: ${TZ:-UTC}
+      BODY_SIZE_LIMIT: 10M
+    volumes:
+      - ./data:/data

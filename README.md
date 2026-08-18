@@ -40,12 +40,15 @@ Or run the published image directly:
 ```bash
 docker run -d --name open-yt \
   -p 3000:3000 \
-  -e ORIGIN=http://localhost:3000 \
   -v ./data:/data \
   ghcr.io/amdlift/open-yt:latest
 ```
 
-`ORIGIN` must match the URL users actually visit, otherwise SvelteKit rejects form submissions.
+### Behind a reverse proxy
+
+Nothing to configure, as long as the proxy forwards `X-Forwarded-Proto` and `X-Forwarded-Host` —
+nginx, Caddy and Traefik all do by default. open-yt reads those to work out how it is being reached,
+so the same image serves `http://nas.local:3000` and `https://yt.example.com` unchanged.
 
 ## Configuration
 
@@ -53,15 +56,22 @@ Everything else is configured in the UI under **Admin → Settings**: default qu
 backfill for new sources, how often sources are checked, concurrent downloads, a bandwidth cap,
 subtitle languages, SponsorBlock categories, and whether sign-ups are open.
 
-Environment variables:
+Environment variables, all optional:
 
-| Variable          | Default                 | Purpose                                              |
-| ----------------- | ----------------------- | ---------------------------------------------------- |
-| `ORIGIN`          | `http://localhost:3000` | Public URL of the instance (required behind a proxy) |
-| `PORT`            | `3000`                  | Listen port                                          |
-| `TZ`              | `UTC`                   | Timezone for schedules and dates                     |
-| `OPENYT_DATA_DIR` | `/data`                 | Database and media location                          |
-| `YTDLP_BIN`       | `/usr/local/bin/yt-dlp` | Path to the yt-dlp binary                            |
+| Variable          | Default                 | Purpose                                                    |
+| ----------------- | ----------------------- | ---------------------------------------------------------- |
+| `TZ`              | `UTC`                   | Timezone for schedules and dates                           |
+| `PORT`            | `3000`                  | Listen port inside the container                           |
+| `PUID` / `PGID`   | `1000`                  | User the server runs as, and who owns `/data`              |
+| `ORIGIN`          | _auto-detected_         | Pin the public URL instead of deriving it from the request |
+| `PROTOCOL_HEADER` | `x-forwarded-proto`     | Header carrying the original scheme                        |
+| `HOST_HEADER`     | `x-forwarded-host`      | Header carrying the original host                          |
+| `OPENYT_DATA_DIR` | `/data`                 | Database and media location                                |
+| `YTDLP_BIN`       | `/usr/local/bin/yt-dlp` | Path to the yt-dlp binary                                  |
+
+On first start the container takes ownership of `/data` so a freshly created bind mount is
+writable, then drops to `PUID:PGID`. Set those if the media should belong to a specific host user
+(common on a NAS); an existing directory that is already owned by `PUID` is left alone.
 
 Volume layout:
 
@@ -113,7 +123,15 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-yt-dlp and ffmpeg must be on `PATH` for downloads to work locally; otherwise use Docker.
+yt-dlp and ffmpeg must be on `PATH` for downloads to work locally. To build and run the container
+from this checkout instead of pulling the published image:
+
+```bash
+docker compose -f compose.dev.yaml up --build
+```
+
+That file keeps the build context and `PORT` / `TZ` / `YTDLP_VERSION` overrides, and tags the result
+`open-yt:dev` so it never shadows `ghcr.io/amdlift/open-yt`.
 
 ```bash
 npm test             # unit tests

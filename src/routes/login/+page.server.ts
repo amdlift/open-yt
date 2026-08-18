@@ -44,7 +44,7 @@ export const actions: Actions = {
 			return fail(400, { error: 'Wrong username or password.', username });
 		}
 
-		createSession(user.id, cookies);
+		createSession(user.id, cookies, request);
 		throw redirect(303, safeRedirect(url.searchParams.get('redirectTo')));
 	},
 
@@ -79,7 +79,7 @@ export const actions: Actions = {
 			.get();
 
 		followAllSources(created.id);
-		createSession(created.id, cookies);
+		createSession(created.id, cookies, request);
 		throw redirect(303, '/');
 	}
 };
