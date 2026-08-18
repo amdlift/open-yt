@@ -3,6 +3,9 @@
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 
+	type Props = { autofocus?: boolean };
+	const { autofocus = false }: Props = $props();
+
 	let query = $state(page.url.searchParams.get('search_query') ?? '');
 	let suggestions = $state<string[]>([]);
 	let showSuggestions = $state(false);
@@ -13,6 +16,10 @@
 	$effect(() => {
 		const fromUrl = page.url.searchParams.get('search_query') ?? '';
 		if (page.url.pathname === '/results') query = fromUrl;
+	});
+
+	$effect(() => {
+		if (autofocus) input?.focus();
 	});
 
 	function submit(event?: SubmitEvent) {

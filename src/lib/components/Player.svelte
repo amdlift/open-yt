@@ -629,6 +629,31 @@
 		margin-right: 8px;
 	}
 
+	@media (pointer: coarse) {
+		.ctl {
+			width: 44px;
+			height: 44px;
+		}
+
+		/* Widen the grab strip without thickening the visible bar. */
+		.scrubber {
+			height: 28px;
+		}
+
+		.handle {
+			transform: scale(1);
+			width: 15px;
+			height: 15px;
+			margin: -7.5px 0 0 -7.5px;
+		}
+
+		/* Hardware buttons own volume on a phone; keep only the mute toggle. */
+		.volume-slider,
+		.volume:hover .volume-slider {
+			display: none;
+		}
+	}
+
 	.time {
 		padding: 0 8px;
 		font-size: 13px;

@@ -44,6 +44,18 @@ docker run -d --name open-yt \
   ghcr.io/amdlift/open-yt:latest
 ```
 
+### Install it on your phone
+
+open-yt is a PWA, so it installs to the home screen and runs without browser chrome — bottom
+navigation, a collapsing search bar and touch-sized player controls. Android offers "Install app"
+from the Chrome menu; on iOS use Share → Add to Home Screen.
+
+Installation needs a **secure context**, so serve it over HTTPS (see below). Over plain http the
+mobile layout still works, but the service worker cannot register and Android will not offer to
+install it. The service worker caches only the app shell — the interface launches instantly and
+shows a proper offline screen rather than a browser error — never pages, API responses or video, so
+nothing account-specific is stored on the device.
+
 ### Behind a reverse proxy
 
 Nothing to configure, as long as the proxy forwards `X-Forwarded-Proto` and `X-Forwarded-Host` —

@@ -85,70 +85,74 @@
 		<p>Jobs appear here when a source is synced or a video is downloaded.</p>
 	</div>
 {:else}
-	<table>
-		<thead>
-			<tr>
-				<th>Job</th>
-				<th>Status</th>
-				<th class="progress-col">Progress</th>
-				<th>When</th>
-				<th></th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each jobs as job (job.id)}
-				<tr class={job.status}>
-					<td>
-						<div class="label">{job.label ?? KIND_LABELS[job.kind] ?? job.kind}</div>
-						<div class="kind">{KIND_LABELS[job.kind] ?? job.kind}</div>
-						{#if job.error}<div class="error">{job.error}</div>{/if}
-					</td>
-
-					<td>
-						<span class="status-pill {job.status}">{job.status}</span>
-						{#if job.attempts > 1}<span class="attempts">try {job.attempts}</span>{/if}
-					</td>
-
-					<td class="progress-col">
-						{#if job.status === 'running'}
-							<div class="track">
-								<div class="fill" style="width: {job.progressPct ?? 0}%"></div>
-							</div>
-							<div class="rate">
-								{job.progressPct !== null ? `${job.progressPct.toFixed(1)}%` : 'working'}
-								{#if job.speed}
-									· {job.speed}{/if}
-								{#if job.eta}
-									· {job.eta}{/if}
-							</div>
-						{:else if job.status === 'done'}
-							<span class="rate">complete</span>
-						{:else}
-							<span class="rate">—</span>
-						{/if}
-					</td>
-
-					<td class="when">
-						{job.finishedAt
-							? timeAgo(job.finishedAt)
-							: job.startedAt
-								? `started ${timeAgo(job.startedAt)}`
-								: timeAgo(job.createdAt)}
-					</td>
-
-					<td class="row-actions">
-						{#if job.status === 'running' || job.status === 'queued'}
-							<button class="pill" type="button" onclick={() => act(job.id, 'cancel')}
-								>Cancel</button
-							>
-						{:else if job.status === 'failed' || job.status === 'canceled'}
-							<button class="pill" type="button" onclick={() => act(job.id, 'retry')}>Retry</button>
-						{/if}
-					</td>
+	<div class="table-scroll">
+		<table>
+			<thead>
+				<tr>
+					<th>Job</th>
+					<th>Status</th>
+					<th class="progress-col">Progress</th>
+					<th>When</th>
+					<th></th>
 				</tr>
-			{/each}
-		</tbody>
-	</table>
+			</thead>
+			<tbody>
+				{#each jobs as job (job.id)}
+					<tr class={job.status}>
+						<td>
+							<div class="label">{job.label ?? KIND_LABELS[job.kind] ?? job.kind}</div>
+							<div class="kind">{KIND_LABELS[job.kind] ?? job.kind}</div>
+							{#if job.error}<div class="error">{job.error}</div>{/if}
+						</td>
+
+						<td>
+							<span class="status-pill {job.status}">{job.status}</span>
+							{#if job.attempts > 1}<span class="attempts">try {job.attempts}</span>{/if}
+						</td>
+
+						<td class="progress-col">
+							{#if job.status === 'running'}
+								<div class="track">
+									<div class="fill" style="width: {job.progressPct ?? 0}%"></div>
+								</div>
+								<div class="rate">
+									{job.progressPct !== null ? `${job.progressPct.toFixed(1)}%` : 'working'}
+									{#if job.speed}
+										· {job.speed}{/if}
+									{#if job.eta}
+										· {job.eta}{/if}
+								</div>
+							{:else if job.status === 'done'}
+								<span class="rate">complete</span>
+							{:else}
+								<span class="rate">—</span>
+							{/if}
+						</td>
+
+						<td class="when">
+							{job.finishedAt
+								? timeAgo(job.finishedAt)
+								: job.startedAt
+									? `started ${timeAgo(job.startedAt)}`
+									: timeAgo(job.createdAt)}
+						</td>
+
+						<td class="row-actions">
+							{#if job.status === 'running' || job.status === 'queued'}
+								<button class="pill" type="button" onclick={() => act(job.id, 'cancel')}
+									>Cancel</button
+								>
+							{:else if job.status === 'failed' || job.status === 'canceled'}
+								<button class="pill" type="button" onclick={() => act(job.id, 'retry')}
+									>Retry</button
+								>
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 {/if}
 
 <style>
@@ -215,6 +219,8 @@
 
 	table {
 		width: 100%;
+		/* Below this the columns become unreadable, so scroll the container instead. */
+		min-width: 620px;
 		border-collapse: collapse;
 		font-size: 13px;
 	}

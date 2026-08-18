@@ -77,6 +77,17 @@
 		gap: 8px;
 		border-bottom: 1px solid var(--border);
 		margin-bottom: 24px;
+		/* Four tabs do not fit a phone; scroll the strip rather than the page. */
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	nav::-webkit-scrollbar {
+		display: none;
+	}
+
+	.tab {
+		flex: none;
 	}
 
 	.tab {

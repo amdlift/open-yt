@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import BottomNav from '$lib/components/BottomNav.svelte';
 	import Guide from '$lib/components/Guide.svelte';
 	import Masthead from '$lib/components/Masthead.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
@@ -14,15 +15,25 @@
 	const isWatch = $derived(page.url.pathname === '/watch');
 	const showGuide = $derived(!bare && ui.guideOpen && !isWatch && !ui.narrow);
 	const showMini = $derived(!bare && !showGuide && !ui.narrow);
+	let fullscreen = $state(false);
+
+	const showBottomNav = $derived(!bare && ui.phone && !fullscreen);
 
 	$effect(() => {
-		ui.setNarrow(window.innerWidth < 1000);
+		ui.measure(window.innerWidth);
+	});
+
+	// A fullscreen player must not have a navigation bar floating over it.
+	$effect(() => {
+		const onChange = () => (fullscreen = document.fullscreenElement !== null);
+		document.addEventListener('fullscreenchange', onChange);
+		return () => document.removeEventListener('fullscreenchange', onChange);
 	});
 </script>
 
 <svelte:head><title>{page.data.title ?? data.instanceName}</title></svelte:head>
 
-<svelte:window onresize={() => ui.setNarrow(window.innerWidth < 1000)} />
+<svelte:window onresize={() => ui.measure(window.innerWidth)} />
 
 {#if bare}
 	{@render children()}
@@ -58,10 +69,14 @@
 			</aside>
 		{/if}
 
-		<main class:full={!showGuide && !showMini}>
+		<main class:full={!showGuide && !showMini} class:with-bottom-nav={showBottomNav}>
 			{@render children()}
 		</main>
 	</div>
+
+	{#if showBottomNav}
+		<BottomNav />
+	{/if}
 
 	<ToastHost />
 {/if}
@@ -100,6 +115,11 @@
 
 	main.full {
 		margin-left: 0;
+	}
+
+	/* Keeps the last row of cards clear of the fixed bottom bar and the home indicator. */
+	main.with-bottom-nav {
+		padding-bottom: calc(56px + env(safe-area-inset-bottom));
 	}
 
 	.scrim {

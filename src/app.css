@@ -210,6 +210,25 @@ img {
 	line-clamp: 3;
 }
 
+/* Wide content (admin tables, control grids) scrolls inside its own box; without this the
+   whole page drags sideways on a phone. */
+.table-scroll {
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+	overscroll-behavior-x: contain;
+}
+
+@media (pointer: coarse) {
+	.icon-btn {
+		width: 44px;
+		height: 44px;
+	}
+
+	.pill {
+		height: 40px;
+	}
+}
+
 .sr-only {
 	position: absolute;
 	width: 1px;

@@ -6,7 +6,11 @@ import { isCrossSiteRequest, requestHost, UNSAFE_METHODS } from '$lib/server/csr
 
 boot();
 
-const PUBLIC_ROUTES = ['/login', '/setup', '/api/health'];
+// /offline is public so the service worker can precache it, and so it still renders when the
+// session cookie is gone. The root layout draws it bare when locals.user is null.
+const PUBLIC_ROUTES = ['/login', '/setup', '/offline', '/api/health'];
+
+const THEME_COLORS = { dark: '#0f0f0f', light: '#ffffff' } as const;
 
 export const handle: Handle = async ({ event, resolve }) => {
 	// Replaces SvelteKit's built-in origin check, which is disabled in svelte.config.js
@@ -39,6 +43,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (pathname === '/setup' && hasAnyUser()) throw redirect(303, '/login');
 
 	return resolve(event, {
-		transformPageChunk: ({ html }) => html.replace('%openyt.theme%', event.locals.theme)
+		transformPageChunk: ({ html }) =>
+			html
+				.replace('%openyt.theme%', event.locals.theme)
+				// Matching theme-color keeps the Android status bar in step with the chosen theme.
+				.replace('%openyt.themecolor%', THEME_COLORS[event.locals.theme])
 	});
 };

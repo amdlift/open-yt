@@ -8,6 +8,7 @@
 	import { formatBytes, formatCompact, formatDateLong, formatViews } from '$lib/format';
 	import { playlists } from '$lib/stores/playlists.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { ui } from '$lib/stores/ui.svelte';
 	import type { PageData } from './$types';
 
 	type Props = { data: PageData };
@@ -110,7 +111,7 @@
 					sponsorSegments={data.video.sponsorSegments}
 					autoSkipSponsors={data.autoSkipSponsors}
 					{theater}
-					onToggleTheater={() => (theater = !theater)}
+					onToggleTheater={ui.phone ? undefined : () => (theater = !theater)}
 					onProgress={reportProgress}
 					onEnded={() => nextInQueue && goto(`/watch?v=${nextInQueue.ytId}&list=${data.listId}`)}
 				/>
@@ -401,6 +402,18 @@
 		}
 		.secondary {
 			padding: 0 12px;
+		}
+		/* Edge-to-edge video, as YouTube does on a phone. */
+		.stage :global(.player) {
+			border-radius: 0;
+		}
+		h1 {
+			font-size: 17px;
+			line-height: 24px;
+		}
+		.actions {
+			margin-left: 0;
+			width: 100%;
 		}
 	}
 </style>
