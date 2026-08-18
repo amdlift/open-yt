@@ -115,6 +115,16 @@
 		background: var(--surface-hover);
 	}
 
+	/*
+	 * These sit on top of the first and last card's thumbnail, so on a touch screen they eat
+	 * taps meant for the video. Touch users swipe the rail instead.
+	 */
+	@media (hover: none) {
+		.nav {
+			display: none;
+		}
+	}
+
 	.prev {
 		left: -20px;
 	}

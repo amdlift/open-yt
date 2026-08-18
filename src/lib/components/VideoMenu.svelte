@@ -134,13 +134,24 @@
 		width: 24px;
 		height: 24px;
 		color: var(--text);
-		opacity: 0;
 	}
 
-	:global(.card:hover) .dots,
-	:global(.row-card:hover) .dots,
-	.dots:focus-visible,
-	.dots[aria-expanded='true'] {
-		opacity: 1;
+	/*
+	 * Hiding this until hover costs two taps on a touch device: the first tap resolves the
+	 * hover state and only the second activates the card's link. An opacity-0 button also still
+	 * hit-tests, so a tap beside the title opened this menu instead of the video. On touch the
+	 * button is simply always visible — which is also the only way to reach it there.
+	 */
+	@media (hover: hover) and (pointer: fine) {
+		.dots {
+			opacity: 0;
+		}
+
+		:global(.card:hover) .dots,
+		:global(.row-card:hover) .dots,
+		.dots:focus-visible,
+		.dots[aria-expanded='true'] {
+			opacity: 1;
+		}
 	}
 </style>

@@ -51,6 +51,8 @@ export const PATHS = {
 		'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z',
 	theater:
 		'M19 7H5c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 8H5V9h14v6z',
+	'picture-in-picture':
+		'M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z',
 	trash:
 		'M11 17H9V8h2v9zm4-9h-2v9h2V8zm4-4v1h-1v14c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1V5H5V4h4V3h6v1h4zm-2 1H7v14h10V5z',
 	refresh:

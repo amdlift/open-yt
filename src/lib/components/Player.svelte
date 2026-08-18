@@ -2,6 +2,16 @@
 	import Icon from './Icon.svelte';
 	import { formatDuration } from '$lib/format';
 	import { SPONSOR_LABELS } from '$lib/sponsor-labels';
+	import {
+		detectFullscreen,
+		detectPip,
+		enterFullscreen,
+		exitFullscreen,
+		isFullscreenActive,
+		isPipActive,
+		togglePip
+	} from '$lib/media-presentation';
+	import { toasts } from '$lib/stores/toasts.svelte';
 	import type { ChapterData, SponsorSegmentData } from '$lib/types';
 
 	type Props = {
@@ -44,6 +54,11 @@
 	let rate = $state(1);
 	let captionsOn = $state(false);
 	let isFullscreen = $state(false);
+	/** iPhone's native video fullscreen is invisible to document.fullscreenElement. */
+	let iosVideoFullscreen = $state(false);
+	let pipActive = $state(false);
+	let canFullscreen = $state(true);
+	let canPip = $state(false);
 	let controlsVisible = $state(true);
 	let settingsOpen = $state(false);
 	let scrubbing = $state(false);
@@ -148,9 +163,22 @@
 	}
 
 	async function toggleFullscreen() {
-		if (!shell) return;
-		if (document.fullscreenElement) await document.exitFullscreen();
-		else await shell.requestFullscreen();
+		try {
+			if (isFullscreenActive() || iosVideoFullscreen) await exitFullscreen();
+			else await enterFullscreen({ shell, video: media });
+		} catch (err) {
+			// This used to be `void toggleFullscreen()` with no catch, so on iPhone — where the
+			// element-level API rejects — the button looked simply broken.
+			toasts.push(err instanceof Error ? err.message : 'Could not enter fullscreen.');
+		}
+	}
+
+	async function pip() {
+		try {
+			await togglePip(media);
+		} catch (err) {
+			toasts.push(err instanceof Error ? err.message : 'Picture in Picture is unavailable.');
+		}
 	}
 
 	function toggleCaptions() {
@@ -184,6 +212,8 @@
 			arrowdown: () => setVolume(volume - 0.05),
 			m: () => media && (media.muted = !media.muted),
 			f: () => void toggleFullscreen(),
+			// YouTube uses `i` for its miniplayer; PiP is the closest equivalent here.
+			i: () => canPip && void pip(),
 			t: () => onToggleTheater?.(),
 			c: toggleCaptions,
 			home: () => seek(0),
@@ -204,10 +234,52 @@
 		showControls();
 	}
 
+	// Capabilities depend on the bound elements, so they are resolved once those exist rather
+	// than at module scope.
 	$effect(() => {
-		const onChange = () => (isFullscreen = document.fullscreenElement !== null);
-		document.addEventListener('fullscreenchange', onChange);
-		return () => document.removeEventListener('fullscreenchange', onChange);
+		if (!media) return;
+		canFullscreen = detectFullscreen(document, shell, media) !== 'none';
+		canPip = detectPip(document, media) !== 'none';
+	});
+
+	$effect(() => {
+		const video = media;
+		if (!video) return;
+
+		const sync = () => {
+			isFullscreen = isFullscreenActive() || iosVideoFullscreen;
+			pipActive = isPipActive(video);
+		};
+
+		const onIosEnter = () => {
+			iosVideoFullscreen = true;
+			sync();
+		};
+		const onIosExit = () => {
+			iosVideoFullscreen = false;
+			sync();
+		};
+
+		// Chrome/Firefox fire fullscreenchange, older WebKit the prefixed form, and iPhone only
+		// these two on the video itself.
+		document.addEventListener('fullscreenchange', sync);
+		document.addEventListener('webkitfullscreenchange', sync);
+		video.addEventListener('webkitbeginfullscreen', onIosEnter);
+		video.addEventListener('webkitendfullscreen', onIosExit);
+		video.addEventListener('enterpictureinpicture', sync);
+		video.addEventListener('leavepictureinpicture', sync);
+		video.addEventListener('webkitpresentationmodechanged', sync);
+		sync();
+
+		return () => {
+			document.removeEventListener('fullscreenchange', sync);
+			document.removeEventListener('webkitfullscreenchange', sync);
+			video.removeEventListener('webkitbeginfullscreen', onIosEnter);
+			video.removeEventListener('webkitendfullscreen', onIosExit);
+			video.removeEventListener('enterpictureinpicture', sync);
+			video.removeEventListener('leavepictureinpicture', sync);
+			video.removeEventListener('webkitpresentationmodechanged', sync);
+		};
 	});
 
 	$effect(() => {
@@ -400,20 +472,35 @@
 				{/if}
 			</div>
 
+			{#if canPip}
+				<button
+					class="ctl"
+					class:on={pipActive}
+					type="button"
+					onclick={() => void pip()}
+					aria-label={pipActive ? 'Exit Picture in Picture' : 'Picture in Picture'}
+					aria-pressed={pipActive}
+				>
+					<Icon name="picture-in-picture" size={24} />
+				</button>
+			{/if}
+
 			{#if onToggleTheater}
 				<button class="ctl" type="button" onclick={onToggleTheater} aria-label="Theater mode">
 					<Icon name="theater" size={24} />
 				</button>
 			{/if}
 
-			<button
-				class="ctl"
-				type="button"
-				onclick={() => void toggleFullscreen()}
-				aria-label="Fullscreen"
-			>
-				<Icon name={isFullscreen ? 'fullscreen-exit' : 'fullscreen'} size={24} />
-			</button>
+			{#if canFullscreen}
+				<button
+					class="ctl"
+					type="button"
+					onclick={() => void toggleFullscreen()}
+					aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+				>
+					<Icon name={isFullscreen ? 'fullscreen-exit' : 'fullscreen'} size={24} />
+				</button>
+			{/if}
 		</div>
 	</div>
 </div>
