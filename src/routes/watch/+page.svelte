@@ -104,6 +104,7 @@
 			{#if playable}
 				<Player
 					videoId={data.video.id}
+					version={data.video.downloadedAt}
 					title={data.video.title}
 					hasSubtitles={data.video.hasSubtitles}
 					startAt={data.watch.completed ? 0 : data.watch.positionS}
@@ -241,7 +242,7 @@
 	}
 
 	.stage.theater {
-		max-height: calc(100vh - var(--masthead-h));
+		max-height: calc(100vh - var(--masthead-total));
 	}
 
 	.watch.theater .primary > :not(.stage) {

@@ -13,6 +13,26 @@
 	let dialogOpen = $state(false);
 	let busy = $state<number | null>(null);
 	let confirmDelete = $state<number | null>(null);
+	let requeuing = $state(false);
+
+	async function requeueLowQuality() {
+		requeuing = true;
+		const res = await fetch('/api/videos/requeue-low-quality', { method: 'POST' });
+		requeuing = false;
+
+		if (!res.ok) {
+			toasts.push('Could not scan the library.');
+			return;
+		}
+
+		const { queued, scanned } = (await res.json()) as { queued: number; scanned: number };
+		toasts.push(
+			queued > 0
+				? `Re-downloading ${queued} of ${scanned} videos at their source's quality`
+				: `All ${scanned} downloaded videos already match their quality setting`
+		);
+		if (queued > 0) await invalidateAll();
+	}
 
 	const RETENTION_CHOICES = [
 		['7', '1 week'],
@@ -95,9 +115,15 @@
 		Each source is checked on a schedule. New uploads inside the backfill window are downloaded at
 		the chosen quality and deleted once they pass the retention period.
 	</p>
-	<button class="pill pill--primary" type="button" onclick={() => (dialogOpen = true)}>
-		<Icon name="plus" size={20} /> Add source
-	</button>
+	<div class="head-actions">
+		<button class="pill" type="button" onclick={requeueLowQuality} disabled={requeuing}>
+			<Icon name="download" size={18} />
+			{requeuing ? 'Checking…' : 'Re-download low quality'}
+		</button>
+		<button class="pill pill--primary" type="button" onclick={() => (dialogOpen = true)}>
+			<Icon name="plus" size={20} /> Add source
+		</button>
+	</div>
 </div>
 
 {#if data.sources.length === 0}
@@ -233,6 +259,13 @@
 		align-items: flex-start;
 		gap: 24px;
 		margin-bottom: 24px;
+	}
+
+	.head-actions {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+		flex: none;
 	}
 
 	.lede {

@@ -106,7 +106,11 @@ function baseArgs() {
 		'--socket-timeout',
 		'30',
 		'--retries',
-		'3'
+		'3',
+		// Lets yt-dlp solve YouTube's JS challenges. Node ships in the runtime image, but yt-dlp
+		// only uses a runtime it has been told about.
+		'--js-runtimes',
+		'node'
 	];
 
 	const clients = settings.playerClients.trim();
@@ -548,6 +552,9 @@ export async function downloadVideo(opts: DownloadOptions) {
 		'jpg',
 		'--no-playlist',
 		'--no-part',
+		// Without this yt-dlp reports "has already been downloaded" and skips, so re-downloading
+		// an existing file at a higher quality would silently leave the old one in place.
+		'--force-overwrites',
 		'--newline',
 		'--progress',
 		'--progress-template',

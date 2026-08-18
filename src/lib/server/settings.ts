@@ -32,10 +32,20 @@ export const DEFAULT_SETTINGS: AppSettings = {
 	registrationOpen: false,
 	instanceName: 'open-yt',
 	rateLimitKbps: 0,
-	// yt-dlp tries these YouTube clients in order. The first one that yields formats wins, and
-	// YouTube periodically breaks whichever is listed first — hence a setting, not a constant.
-	playerClients: 'android,web_safari'
+	// Empty means "let yt-dlp pick its own clients", which is what you want almost always. An
+	// override here restricts which YouTube clients yt-dlp may use, and restricting it costs
+	// resolution: the `android` client, for instance, only ever offers the muxed 360p format. Set
+	// this only to work around a YouTube breakage, and clear it again afterwards.
+	playerClients: ''
 };
+
+/**
+ * Until this change the default was `android,web_safari`, chosen to dodge an HTTP 403 that the
+ * nightly yt-dlp no longer suffers from. It silently capped every download at 360p, so instances
+ * carrying that persisted value are migrated back to the default. Safe to delete once no
+ * deployment predates it.
+ */
+const SUPERSEDED_PLAYER_CLIENTS = new Set(['android,web_safari', 'android']);
 
 export const QUALITIES = ['2160p', '1440p', '1080p', '720p', '480p', '360p', 'audio'] as const;
 export type Quality = (typeof QUALITIES)[number];
@@ -63,6 +73,14 @@ export function getSettings(): AppSettings {
 			merged[key] = raw;
 		}
 	}
+
+	if (
+		typeof merged.playerClients === 'string' &&
+		SUPERSEDED_PLAYER_CLIENTS.has(merged.playerClients.trim())
+	) {
+		merged.playerClients = '';
+	}
+
 	return merged as AppSettings;
 }
 

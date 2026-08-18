@@ -99,11 +99,20 @@ Volume layout:
 If yt-dlp starts failing on some videos, export a `cookies.txt` from a logged-in browser session,
 place it at `data/cookies.txt`, and enable **Use cookies.txt** in settings.
 
-### HTTP 403 on every download
+### HTTP 403, or downloads that look low quality
 
-YouTube periodically breaks whichever player client yt-dlp tries first. Settings exposes a
-**yt-dlp player clients** field (default `android,web_safari`); reordering it, or updating the
-container to a newer yt-dlp, is normally the fix.
+The image ships the **nightly** yt-dlp build on purpose. YouTube's adaptive 720p/1080p formats
+return HTTP 403 on stable builds up to 2026.07.04, which leaves only a muxed 360p stream — so a
+video configured as 1080p silently arrives at 360p.
+
+Settings exposes a **yt-dlp player clients** field, empty by default, which restricts which YouTube
+clients yt-dlp may use. Leave it empty: restricting it costs resolution (the `android` client only
+ever offers 360p). It exists as an escape hatch for the next time YouTube breaks something, and
+should be cleared again afterwards.
+
+The resolution shown on a video is measured from the downloaded file with `ffprobe`, not the quality
+that was requested, so it tells you what you actually have. **Admin → Sources → Re-download low
+quality** finds anything below its source's setting and queues it again.
 
 ## How it works
 

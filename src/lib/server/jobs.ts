@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from './db';
 import { sources, videos } from './db/schema';
 import { cacheSourceImage } from './images';
-import { discoverDownloadedFiles } from './media';
+import { discoverDownloadedFiles, probeVideoHeight, resolutionLabel, toAbsolute } from './media';
 import { videoDir } from './paths';
 import { enqueue, registerHandler, type JobContext } from './queue';
 import { computeExpiresAt, DAY_S, sweepRetention } from './retention';
@@ -213,6 +213,7 @@ async function handleDownloadVideo({ job, signal, setProgress }: JobContext) {
 	if (!files.media) throw new Error('yt-dlp finished but no media file was written.');
 
 	const sponsorSegments = await loadSponsorSegments(video.ytId);
+	const height = await probeVideoHeight(toAbsolute(files.media));
 
 	db.update(videos)
 		.set({
@@ -221,7 +222,8 @@ async function handleDownloadVideo({ job, signal, setProgress }: JobContext) {
 			thumbPath: files.thumb ?? video.thumbPath,
 			subtitlePath: files.subtitle,
 			fileSize: files.sizeBytes,
-			resolution: policy.quality,
+			// The measured height, not the requested ceiling — YouTube does not always have it.
+			resolution: resolutionLabel(height, policy.quality),
 			sponsorSegments: sponsorSegments ? JSON.stringify(sponsorSegments) : null,
 			downloadedAt: Math.floor(Date.now() / 1000),
 			failureReason: null,

@@ -1,5 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { contentTypeFor, parseRangeHeader } from './media';
+import { contentTypeFor, fileEtag, parseRangeHeader, resolutionLabel } from './media';
+
+describe('fileEtag', () => {
+	/** Re-downloading at a higher quality must invalidate the cached copy. */
+	it('changes when the file changes', () => {
+		const before = fileEtag(18081668, 1787000000000);
+		expect(fileEtag(64400000, 1787099999000)).not.toBe(before);
+		expect(fileEtag(18081668, 1787000000000)).toBe(before);
+	});
+
+	it('is a quoted token', () => {
+		expect(fileEtag(1, 2)).toMatch(/^"[0-9a-z]+-[0-9a-z]+"$/);
+	});
+});
+
+describe('resolutionLabel', () => {
+	it('reports the measured height, not the request', () => {
+		expect(resolutionLabel(1080, '1080p')).toBe('1080p');
+		// The bug this exists for: asked for 1080p, got 360p.
+		expect(resolutionLabel(360, '1080p')).toBe('360p');
+	});
+
+	it('falls back to the requested label when the probe fails', () => {
+		expect(resolutionLabel(null, '720p')).toBe('720p');
+	});
+
+	it('labels audio-only downloads', () => {
+		expect(resolutionLabel(null, 'audio')).toBe('audio');
+		expect(resolutionLabel(0, 'audio')).toBe('audio');
+	});
+});
 
 describe('parseRangeHeader', () => {
 	const size = 1000;

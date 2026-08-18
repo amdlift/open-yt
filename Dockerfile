@@ -33,6 +33,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # The standalone yt-dlp build needs no Python runtime, and updates independently of the image.
+#
+# Nightly, not stable, and that is not arbitrary: YouTube's adaptive (720p/1080p) formats return
+# HTTP 403 on every stable build up to 2026.07.04, leaving only the muxed 360p stream. The nightly
+# channel fetches them correctly. Pin an exact nightly tag via YTDLP_VERSION if a build regresses.
+ARG YTDLP_REPO=yt-dlp/yt-dlp-nightly-builds
 ARG YTDLP_VERSION=latest
 ARG TARGETARCH
 RUN set -eux; \
@@ -42,9 +47,9 @@ RUN set -eux; \
       *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     if [ "${YTDLP_VERSION}" = "latest" ]; then \
-      url="https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}"; \
+      url="https://github.com/${YTDLP_REPO}/releases/latest/download/${asset}"; \
     else \
-      url="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/${asset}"; \
+      url="https://github.com/${YTDLP_REPO}/releases/download/${YTDLP_VERSION}/${asset}"; \
     fi; \
     curl -fsSL "$url" -o /usr/local/bin/yt-dlp; \
     chmod +x /usr/local/bin/yt-dlp; \

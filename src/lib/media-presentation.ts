@@ -67,6 +67,21 @@ export function detectPip(
 	return 'none';
 }
 
+export type TapAction = 'play' | 'show-controls' | 'hide-controls';
+
+/**
+ * A mouse click on the video means play/pause, as on desktop YouTube. A tap means "show me the
+ * controls" — the mobile app never pauses on a tap, and pausing was what made this feel broken on
+ * a phone. Pointer type comes from a tracked pointerdown rather than the click event, because
+ * click is a PointerEvent in Chrome and Safari but a plain MouseEvent in Firefox.
+ */
+export function tapAction(pointerType: string, controlsVisible: boolean): TapAction {
+	if (pointerType === 'touch' || pointerType === 'pen') {
+		return controlsVisible ? 'hide-controls' : 'show-controls';
+	}
+	return 'play';
+}
+
 type FullscreenTargets = { shell: HTMLElement | null; video: HTMLVideoElement | null };
 
 export function isFullscreenActive(): boolean {

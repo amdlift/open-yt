@@ -144,9 +144,11 @@
 		z-index: 50;
 		display: flex;
 		align-items: center;
-		height: var(--masthead-h);
-		/* max() clears the notch when the PWA runs edge-to-edge in standalone mode. */
-		padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+		/* Taller by the top inset, with that inset as padding, so the background fills the area
+		   behind the notch while the controls sit below it and stay tappable. */
+		height: var(--masthead-total);
+		padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0
+			max(16px, env(safe-area-inset-left));
 		background: var(--bg-masthead);
 	}
 
@@ -213,7 +215,8 @@
 
 	@media (max-width: 656px) {
 		.masthead {
-			padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+			padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0
+				max(4px, env(safe-area-inset-left));
 		}
 		.middle {
 			padding: 0 4px;

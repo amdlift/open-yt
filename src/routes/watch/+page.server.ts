@@ -48,6 +48,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 			status: video.status,
 			resolution: video.resolution,
 			fileSize: video.fileSize,
+			// Cache key for the stream URL: changes when the file is replaced.
+			downloadedAt: video.downloadedAt,
 			failureReason: video.failureReason,
 			hasSubtitles: Boolean(video.subtitlePath),
 			chapters: parseJson<ChapterData[]>(video.chapters) ?? [],

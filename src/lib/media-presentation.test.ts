@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { detectFullscreen, detectPip } from './media-presentation';
+import { detectFullscreen, detectPip, tapAction } from './media-presentation';
+
+describe('tapAction', () => {
+	it('plays and pauses on a mouse click, as on desktop', () => {
+		expect(tapAction('mouse', false)).toBe('play');
+		expect(tapAction('mouse', true)).toBe('play');
+	});
+
+	/** The reported bug: a tap used to pause instead of revealing the controls. */
+	it('reveals the controls on a tap instead of pausing', () => {
+		expect(tapAction('touch', false)).toBe('show-controls');
+		expect(tapAction('pen', false)).toBe('show-controls');
+	});
+
+	it('hides the controls when they are already up', () => {
+		expect(tapAction('touch', true)).toBe('hide-controls');
+		expect(tapAction('pen', true)).toBe('hide-controls');
+	});
+
+	it('treats an unknown pointer type as a mouse', () => {
+		expect(tapAction('', false)).toBe('play');
+		expect(tapAction('unknown', true)).toBe('play');
+	});
+});
 
 const noop = () => {};
 

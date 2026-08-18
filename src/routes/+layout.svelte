@@ -84,13 +84,13 @@
 <style>
 	.shell {
 		display: flex;
-		padding-top: var(--masthead-h);
+		padding-top: var(--masthead-total);
 		min-height: 100vh;
 	}
 
 	.guide-slot {
 		position: fixed;
-		top: var(--masthead-h);
+		top: var(--masthead-total);
 		left: 0;
 		bottom: 0;
 		display: flex;
@@ -124,7 +124,7 @@
 
 	.scrim {
 		position: fixed;
-		inset: var(--masthead-h) 0 0 0;
+		inset: var(--masthead-total) 0 0 0;
 		z-index: 45;
 		background: var(--overlay);
 		border: 0;
@@ -132,7 +132,7 @@
 
 	.guide-overlay {
 		position: fixed;
-		top: var(--masthead-h);
+		top: var(--masthead-total);
 		left: 0;
 		bottom: 0;
 		z-index: 46;

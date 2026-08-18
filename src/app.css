@@ -2,6 +2,12 @@
 
 :root {
 	--masthead-h: 56px;
+	/*
+	 * An installed PWA draws under the status bar (viewport-fit=cover +
+	 * apple-mobile-web-app-status-bar-style), so the bar has to grow by the top inset or the
+	 * Dynamic Island covers it. Resolves to plain --masthead-h wherever there is no inset.
+	 */
+	--masthead-total: calc(var(--masthead-h) + env(safe-area-inset-top));
 	--guide-w: 240px;
 	--guide-mini-w: 72px;
 	--brand: #f03;

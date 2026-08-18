@@ -9,6 +9,7 @@
 		exitFullscreen,
 		isFullscreenActive,
 		isPipActive,
+		tapAction,
 		togglePip
 	} from '$lib/media-presentation';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -16,6 +17,8 @@
 
 	type Props = {
 		videoId: number;
+		/** Cache-busting token; pass the download timestamp so a requeue is picked up. */
+		version?: number | null;
 		title: string;
 		hasSubtitles: boolean;
 		startAt?: number;
@@ -30,6 +33,7 @@
 
 	const {
 		videoId,
+		version = null,
 		title,
 		hasSubtitles,
 		startAt = 0,
@@ -70,7 +74,15 @@
 	let lastReport = 0;
 	let skipped = new Set<string>();
 
-	const streamUrl = $derived(`/api/videos/${videoId}/stream`);
+	/*
+	 * The version token is what actually defeats a stale cache. Re-downloading a video at a
+	 * higher quality changes the bytes but not the path, and an entry already stored under a long
+	 * max-age stays "fresh" without ever asking the server again — so the old low-quality copy
+	 * kept playing. A changed URL is a different cache entry.
+	 */
+	const streamUrl = $derived(
+		version ? `/api/videos/${videoId}/stream?v=${version}` : `/api/videos/${videoId}/stream`
+	);
 	const progressPct = $derived(duration > 0 ? (currentTime / duration) * 100 : 0);
 	const bufferedPct = $derived(duration > 0 ? (buffered / duration) * 100 : 0);
 	const volumePct = $derived(muted ? 0 : volume * 100);
@@ -189,6 +201,25 @@
 		track.mode = captionsOn ? 'showing' : 'hidden';
 	}
 
+	/** Pointer type of the gesture in progress, captured where it is reliably reported. */
+	let lastPointerType = $state('mouse');
+
+	function onVideoTap() {
+		switch (tapAction(lastPointerType, controlsVisible)) {
+			case 'play':
+				togglePlay();
+				showControls();
+				break;
+			case 'show-controls':
+				showControls();
+				break;
+			case 'hide-controls':
+				clearTimeout(hideTimer);
+				controlsVisible = false;
+				break;
+		}
+	}
+
 	function showControls() {
 		controlsVisible = true;
 		clearTimeout(hideTimer);
@@ -303,8 +334,8 @@
 	class:hide-cursor={!controlsVisible}
 	role="region"
 	aria-label="Video player"
-	onpointermove={showControls}
-	onpointerleave={() => !paused && (controlsVisible = false)}
+	onpointermove={(event) => event.pointerType === 'mouse' && showControls()}
+	onpointerleave={(event) => event.pointerType === 'mouse' && !paused && (controlsVisible = false)}
 >
 	<!-- svelte-ignore a11y_media_has_caption -->
 	<video
@@ -327,8 +358,9 @@
 			onProgress?.(duration, duration, true);
 			onEnded?.();
 		}}
-		onclick={togglePlay}
-		ondblclick={() => void toggleFullscreen()}
+		onpointerdown={(event) => (lastPointerType = event.pointerType || 'mouse')}
+		onclick={onVideoTap}
+		ondblclick={() => lastPointerType === 'mouse' && void toggleFullscreen()}
 	>
 		{#if hasSubtitles}
 			<track kind="subtitles" src="/api/videos/{videoId}/subtitles" srclang="en" label="English" />

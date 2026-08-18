@@ -149,7 +149,7 @@
 
 	.sidebar {
 		position: sticky;
-		top: calc(var(--masthead-h) + 24px);
+		top: calc(var(--masthead-total) + 24px);
 		align-self: start;
 		padding: 24px;
 		border-radius: var(--radius-lg);

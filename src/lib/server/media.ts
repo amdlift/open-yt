@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { createReadStream } from 'node:fs';
 import { readdir, rm, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -56,6 +57,47 @@ function preferEnglish(current: string | null, candidate: string) {
 	return isEnglish ? rel : current;
 }
 
+/**
+ * The real height of a downloaded file. The requested quality is only a ceiling — YouTube may not
+ * offer it, and storing the request made the UI claim 1080p over a 360p file.
+ */
+export async function probeVideoHeight(absolutePath: string): Promise<number | null> {
+	return new Promise((resolve) => {
+		const probe = spawn(
+			'ffprobe',
+			[
+				'-v',
+				'error',
+				'-select_streams',
+				'v:0',
+				'-show_entries',
+				'stream=height',
+				'-of',
+				'csv=p=0',
+				absolutePath
+			],
+			{ stdio: ['ignore', 'pipe', 'ignore'] }
+		);
+
+		let out = '';
+		probe.stdout.setEncoding('utf8');
+		probe.stdout.on('data', (chunk: string) => (out += chunk));
+
+		// A missing or broken ffprobe must not fail a download that already succeeded.
+		probe.on('error', () => resolve(null));
+		probe.on('close', () => {
+			const height = Number.parseInt(out.trim().split(/\r?\n/)[0] ?? '', 10);
+			resolve(Number.isFinite(height) && height > 0 ? height : null);
+		});
+	});
+}
+
+/** Audio-only downloads have no height; everything else gets a `720p`-style label. */
+export function resolutionLabel(height: number | null, requestedQuality: string) {
+	if (requestedQuality === 'audio') return 'audio';
+	return height ? `${height}p` : requestedQuality;
+}
+
 export async function removeVideoFiles(mediaRelPath: string) {
 	await rm(toAbsolute(mediaRelPath), { force: true });
 }
@@ -112,18 +154,34 @@ export function parseRangeHeader(
 	return { start, end };
 }
 
+/** Size and mtime together change whenever a file is re-downloaded at another quality. */
+export function fileEtag(size: number, mtimeMs: number) {
+	return `"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
+}
+
 /**
  * Serves a file with byte-range support so the browser can seek without any transcoding.
+ *
+ * `no-cache` means "revalidate", not "do not store": the client still keeps the bytes and a 304
+ * costs one tiny request. A long max-age here meant a video re-downloaded at a higher quality kept
+ * playing the stale low-quality copy for a day.
  */
 export async function serveFile(absolutePath: string, request: Request): Promise<Response> {
 	const info = await stat(absolutePath);
 	const contentType = contentTypeFor(absolutePath);
+	const etag = fileEtag(info.size, info.mtimeMs);
+
 	const baseHeaders: Record<string, string> = {
 		'content-type': contentType,
 		'accept-ranges': 'bytes',
-		'cache-control': 'private, max-age=86400',
+		'cache-control': 'private, no-cache',
+		etag,
 		'last-modified': info.mtime.toUTCString()
 	};
+
+	if (request.headers.get('if-none-match') === etag) {
+		return new Response(null, { status: 304, headers: baseHeaders });
+	}
 
 	const range = parseRangeHeader(request.headers.get('range'), info.size);
 
