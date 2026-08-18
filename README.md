@@ -27,7 +27,7 @@ No YouTube Data API key is needed. All metadata, search and media come from yt-d
 ## Quick start
 
 ```bash
-git clone https://github.com/<owner>/open-yt.git
+git clone https://github.com/amdlift/open-yt.git
 cd open-yt
 docker compose up -d
 ```
@@ -42,7 +42,7 @@ docker run -d --name open-yt \
   -p 3000:3000 \
   -e ORIGIN=http://localhost:3000 \
   -v ./data:/data \
-  ghcr.io/<owner>/open-yt:latest
+  ghcr.io/amdlift/open-yt:latest
 ```
 
 `ORIGIN` must match the URL users actually visit, otherwise SvelteKit rejects form submissions.
@@ -126,7 +126,7 @@ Migrations in `drizzle/` are applied automatically at boot.
 
 ## Releases
 
-Pushing to `main` publishes `ghcr.io/<owner>/open-yt:latest` and a `sha-<short>` tag. Pushing a
+Pushing to `main` publishes `ghcr.io/amdlift/open-yt:latest` and a `sha-<short>` tag. Pushing a
 `v*` tag publishes the matching semver tags. Images are built for `linux/amd64` and `linux/arm64`.
 
 ## Legal
